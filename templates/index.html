@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>StudyPilot AI</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>📚 StudyPilot AI</h1>
+
+    <form method="POST">
+
+        <label>Name</label>
+        <input type="text" name="name" required>
+
+        <label>Semester</label>
+        <input type="number" name="semester" required>
+
+        <label>Subjects</label>
+
+        <textarea
+            name="subjects"
+            rows="5"
+            placeholder="Example:
+            DAA-H
+            OS-M
+            DBMS-L"
+            required></textarea>
+
+        <label>Exam Date</label>
+
+        <input type="date"
+               name="exam_date"
+               required>
+
+        <button type="submit">
+            Generate Plan
+        </button>
+
+    </form>
+
+</div>
+
+</body>
+</html>

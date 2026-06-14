@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+    <title>StudyPilot AI Dashboard</title>
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='style.css') }}"
+    >
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>📚 StudyPilot AI</h1>
+
+    <h2>Student Information</h2>
+
+    <p>
+        <b>Name:</b>
+        {{ name }}
+    </p>
+
+    <p>
+        <b>Semester:</b>
+        {{ semester }}
+    </p>
+
+    <p>
+        <b>Days Remaining:</b>
+        {{ days_remaining }}
+    </p>
+
+    <hr>
+
+    <h2>📊 Analytics</h2>
+
+    <p>
+        <b>Total Subjects:</b>
+        {{ total_subjects }}
+    </p>
+
+    <p>
+        <b>High Priority Subjects:</b>
+        {{ high_count }}
+    </p>
+
+    <p>
+        <b>Medium Priority Subjects:</b>
+        {{ medium_count }}
+    </p>
+
+    <p>
+        <b>Low Priority Subjects:</b>
+        {{ low_count }}
+    </p>
+
+    <p>
+        <b>Average Days Per Subject:</b>
+        {{ average_days }}
+    </p>
+
+    <hr>
+
+    <h2>📖 Generated Study Plan</h2>
+
+    <form>
+
+        {% for item in plan %}
+
+        <div>
+
+            <input
+                type="checkbox"
+            >
+
+            <label>
+                {{ item }}
+            </label>
+
+        </div>
+
+        <br>
+
+        {% endfor %}
+
+    </form>
+
+</div>
+
+</body>
+
+</html>
