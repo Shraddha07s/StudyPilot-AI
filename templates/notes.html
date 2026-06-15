@@ -1,0 +1,267 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="notes-page container-fluid py-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap mb-4">
+        <div>
+            <h1 class="h2 fw-bold mb-1">Notes & Resource Library</h1>
+            <p class="text-muted-custom">Write notes and catalog YouTube references, PDFs, and docs subject-wise.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-indigo" data-bs-toggle="modal" data-bs-target="#addNoteModal">
+                <i class="fa-solid fa-file-signature"></i> Create Note
+            </button>
+            <button class="btn btn-outline-indigo" data-bs-toggle="modal" data-bs-target="#addResourceModal">
+                <i class="fa-solid fa-bookmark"></i> Add Resource
+            </button>
+        </div>
+    </div>
+
+    <!-- Dual Workspace Tabs -->
+    <div class="glass-card mb-4">
+        <ul class="nav nav-tabs nav-fill px-3 pt-3" id="workspaceTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active fw-bold" id="notes-tab" data-bs-toggle="tab" data-bs-target="#notes-pane" type="button" role="tab" aria-controls="notes-pane" aria-selected="true">
+                    <i class="fa-solid fa-note-sticky text-warning"></i> Study Notes
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link fw-bold" id="resources-tab" data-bs-toggle="tab" data-bs-target="#resources-pane" type="button" role="tab" aria-controls="resources-pane" aria-selected="false">
+                    <i class="fa-solid fa-book-bookmark text-indigo"></i> Resource Library
+                </button>
+            </li>
+        </ul>
+        
+        <div class="tab-content p-4" id="workspaceTabsContent">
+            
+            <!-- Tab 1: Notes Workspace -->
+            <div class="tab-pane fade show active" id="notes-pane" role="tabpanel" aria-labelledby="notes-tab">
+                {% if notes %}
+                    <div class="row g-3">
+                        {% for n in notes %}
+                        <div class="col-md-6 col-lg-4">
+                            <div class="glass-card note-card p-3 h-100 d-flex flex-column border">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h4 class="h6 fw-bold mb-0 text-truncate" style="max-width: 65%;">{{ n.title }}</h4>
+                                    <span class="badge bg-indigo-light text-indigo small">{{ n.subject_name }}</span>
+                                </div>
+                                <p class="note-snippet flex-grow-1 text-muted-custom small mb-3">
+                                    {{ n.content | truncate(150, true) }}
+                                </p>
+                                <div class="d-flex justify-content-between align-items-center mt-auto border-top pt-2">
+                                    <small class="text-muted-custom" style="font-size: 0.75rem;">
+                                        Updated: {{ n.updated_at.split(' ')[0] if n.updated_at else 'N/A' }}
+                                    </small>
+                                    <div class="d-flex gap-1">
+                                        <button class="btn btn-xs btn-outline-indigo" 
+                                                data-bs-toggle="modal" 
+                                                data-bs-target="#viewNoteModal{{ n.id }}">
+                                            <i class="fa-solid fa-eye"></i>
+                                        </button>
+                                        <button class="btn btn-xs btn-outline-indigo" 
+                                                data-bs-toggle="modal" 
+                                                data-bs-target="#editNoteModal{{ n.id }}">
+                                            <i class="fa-solid fa-pen"></i>
+                                        </button>
+                                        <form method="POST" action="{{ url_for('subjects.delete_note', id=n.id) }}" class="d-inline" onsubmit="return confirm('Delete this note?');">
+                                            <button type="submit" class="btn btn-xs btn-outline-danger">
+                                                <i class="fa-solid fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- View Note Modal -->
+                        <div class="modal fade" id="viewNoteModal{{ n.id }}" tabindex="-1" aria-hidden="true">
+                            <div class="modal-dialog modal-dialog-centered modal-lg">
+                                <div class="modal-content glass-card">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title fw-bold">{{ n.title }}</h5>
+                                        <span class="badge bg-indigo ms-3">{{ n.subject_name }}</span>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    </div>
+                                    <div class="modal-body p-4">
+                                        <div class="note-view-body" style="white-space: pre-wrap; font-family: inherit;">{{ n.content }}</div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Edit Note Modal -->
+                        <div class="modal fade" id="editNoteModal{{ n.id }}" tabindex="-1" aria-hidden="true">
+                            <div class="modal-dialog modal-dialog-centered modal-lg">
+                                <div class="modal-content glass-card">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title fw-bold">Edit Note: {{ n.title }}</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    </div>
+                                    <form method="POST" action="{{ url_for('subjects.edit_note', id=n.id) }}">
+                                        <div class="modal-body">
+                                            <div class="mb-3">
+                                                <label for="edit_note_title{{ n.id }}" class="form-label">Note Title</label>
+                                                <input type="text" class="form-control" id="edit_note_title{{ n.id }}" name="title" value="{{ n.title }}" required>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="edit_note_content{{ n.id }}" class="form-label">Note Content</label>
+                                                <textarea class="form-control" id="edit_note_content{{ n.id }}" name="content" rows="10" required>{{ n.content }}</textarea>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                            <button type="submit" class="btn btn-indigo">Save Changes</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="fa-solid fa-note-sticky fa-3x text-muted-custom mb-3"></i>
+                        <p class="text-muted-custom">No notes written yet. Click 'Create Note' to begin writing reference summaries!</p>
+                    </div>
+                {% endif %}
+            </div>
+            
+            <!-- Tab 2: Resource Library Pane -->
+            <div class="tab-pane fade" id="resources-pane" role="tabpanel" aria-labelledby="resources-tab">
+                {% if resources %}
+                    <div class="row g-3">
+                        {% for r in resources %}
+                        <div class="col-md-6 col-lg-4">
+                            <div class="glass-card resource-card p-3 h-100 d-flex flex-column border">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div class="d-flex align-items-center gap-2 text-truncate" style="max-width: 70%;">
+                                        {% if r.type == 'YouTube' %}
+                                            <i class="fa-brands fa-youtube text-danger fa-lg"></i>
+                                        {% elif r.type == 'PDF' %}
+                                            <i class="fa-solid fa-file-pdf text-danger fa-lg"></i>
+                                        {% elif r.type == 'Documentation' %}
+                                            <i class="fa-solid fa-circle-info text-info fa-lg"></i>
+                                        {% else %}
+                                            <i class="fa-solid fa-link text-indigo fa-lg"></i>
+                                        {% endif %}
+                                        <h4 class="h6 fw-bold mb-0 text-truncate" style="cursor: pointer;" onclick="window.open('{{ r.url }}', '_blank')">{{ r.title }}</h4>
+                                    </div>
+                                    <span class="badge bg-indigo-light text-indigo small">{{ r.subject_name }}</span>
+                                </div>
+                                <p class="small text-muted-custom text-truncate mb-3">{{ r.url }}</p>
+                                <div class="d-flex justify-content-between align-items-center mt-auto border-top pt-2">
+                                    <span class="badge bg-secondary-light text-muted-custom small">{{ r.type }}</span>
+                                    <div class="d-flex gap-1">
+                                        <a href="{{ r.url }}" target="_blank" class="btn btn-xs btn-outline-indigo">
+                                            <i class="fa-solid fa-arrow-up-right-from-square"></i> Open
+                                        </a>
+                                        <form method="POST" action="{{ url_for('subjects.delete_resource', id=r.id) }}" class="d-inline" onsubmit="return confirm('Remove resource?');">
+                                            <button type="submit" class="btn btn-xs btn-outline-danger">
+                                                <i class="fa-solid fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="fa-solid fa-bookmark fa-3x text-muted-custom mb-3"></i>
+                        <p class="text-muted-custom">No reference resources added yet. Keep YouTube lectures, documentation, or PDF drives bookmarked here!</p>
+                    </div>
+                {% endif %}
+            </div>
+            
+        </div>
+    </div>
+</div>
+
+<!-- Add Note Modal -->
+<div class="modal fade" id="addNoteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content glass-card">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Create Study Note</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('subjects.add_note') }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="note_subject" class="form-label">Subject</label>
+                        <select class="form-select" id="note_subject" name="subject_id" required>
+                            {% for s in subjects %}
+                            <option value="{{ s.id }}">{{ s.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="note_title" class="form-label">Note Title</label>
+                        <input type="text" class="form-control" id="note_title" name="title" placeholder="E.g., Arrays definition & dynamic sizing" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="note_content" class="form-label">Note Content</label>
+                        <textarea class="form-control" id="note_content" name="content" rows="10" placeholder="Type or paste your reference summaries, formulas, or study notes..." required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-indigo">Save Note</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Add Resource Modal -->
+<div class="modal fade" id="addResourceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-card">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Add Bookmarked Resource</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('subjects.add_resource') }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="res_subject" class="form-label">Subject</label>
+                        <select class="form-select" id="res_subject" name="subject_id" required>
+                            {% for s in subjects %}
+                            <option value="{{ s.id }}">{{ s.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="res_title" class="form-label">Resource Title</label>
+                        <input type="text" class="form-control" id="res_title" name="title" placeholder="E.g., DAA Arrays Lecture by NPTEL" required>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-12">
+                            <label for="res_type" class="form-label">Resource Type</label>
+                            <select class="form-select" id="res_type" name="type">
+                                <option value="YouTube">YouTube Video</option>
+                                <option value="PDF">PDF Drive Link</option>
+                                <option value="Link">General Link</option>
+                                <option value="Documentation">Documentation URL</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="res_url" class="form-label">Resource URL</label>
+                        <input type="text" class="form-control" id="res_url" name="url" placeholder="https://youtube.com/..." required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-indigo">Add Resource</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

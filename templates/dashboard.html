@@ -1,97 +1,266 @@
-<!DOCTYPE html>
-<html>
+{% extends 'base.html' %}
 
-<head>
-
-    <title>StudyPilot AI Dashboard</title>
-
-    <link
-        rel="stylesheet"
-        href="{{ url_for('static', filename='style.css') }}"
-    >
-
-</head>
-
-<body>
-
-<div class="container">
-
-    <h1>📚 StudyPilot AI</h1>
-
-    <h2>Student Information</h2>
-
-    <p>
-        <b>Name:</b>
-        {{ name }}
-    </p>
-
-    <p>
-        <b>Semester:</b>
-        {{ semester }}
-    </p>
-
-    <p>
-        <b>Days Remaining:</b>
-        {{ days_remaining }}
-    </p>
-
-    <hr>
-
-    <h2>📊 Analytics</h2>
-
-    <p>
-        <b>Total Subjects:</b>
-        {{ total_subjects }}
-    </p>
-
-    <p>
-        <b>High Priority Subjects:</b>
-        {{ high_count }}
-    </p>
-
-    <p>
-        <b>Medium Priority Subjects:</b>
-        {{ medium_count }}
-    </p>
-
-    <p>
-        <b>Low Priority Subjects:</b>
-        {{ low_count }}
-    </p>
-
-    <p>
-        <b>Average Days Per Subject:</b>
-        {{ average_days }}
-    </p>
-
-    <hr>
-
-    <h2>📖 Generated Study Plan</h2>
-
-    <form>
-
-        {% for item in plan %}
-
+{% block content %}
+<div class="dashboard-page container-fluid py-4">
+    <!-- Header with Welcomes & Exports -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
         <div>
+            <h1 class="h2 fw-bold mb-1">Welcome Back, {{ session.get('user_name') }}!</h1>
+            <p class="text-muted-custom">Here's your study overview for today.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('tracker.export_pdf') }}" class="btn btn-indigo"><i class="fa-solid fa-file-pdf"></i> Export PDF Plan</a>
+            <a href="{{ url_for('tracker.export_csv') }}" class="btn btn-outline-indigo"><i class="fa-solid fa-file-csv"></i> Export CSV Report</a>
+        </div>
+    </div>
 
-            <input
-                type="checkbox"
-            >
+    <!-- Row 1: Metrics Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="glass-card metric-card text-center p-3">
+                <div class="metric-icon text-primary mb-2"><i class="fa-solid fa-book"></i></div>
+                <div class="metric-value">{{ total_subjects }}</div>
+                <div class="metric-label">Total Subjects</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="glass-card metric-card text-center p-3">
+                <div class="metric-icon text-warning mb-2"><i class="fa-solid fa-hourglass-half"></i></div>
+                <div class="metric-value">
+                    {% if days_remaining is not none %}
+                        {{ days_remaining }}
+                    {% else %}
+                        --
+                    {% endif %}
+                </div>
+                <div class="metric-label">Days Remaining</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="glass-card metric-card text-center p-3">
+                <div class="metric-icon text-danger mb-2"><i class="fa-solid fa-circle-exclamation"></i></div>
+                <div class="metric-value">{{ high_count }}</div>
+                <div class="metric-label">High Priority</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="glass-card metric-card text-center p-3">
+                <div class="metric-icon text-orange mb-2"><i class="fa-solid fa-circle-minus"></i></div>
+                <div class="metric-value">{{ medium_count }}</div>
+                <div class="metric-label">Medium Priority</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="glass-card metric-card text-center p-3">
+                <div class="metric-icon text-success mb-2"><i class="fa-solid fa-circle-info"></i></div>
+                <div class="metric-value">{{ low_count }}</div>
+                <div class="metric-label">Low Priority</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="glass-card metric-card text-center p-3">
+                <div class="metric-icon text-indigo mb-2"><i class="fa-solid fa-chart-pie"></i></div>
+                <div class="metric-value">{{ completion_percentage }}%</div>
+                <div class="metric-label">Completion</div>
+            </div>
+        </div>
+    </div>
 
-            <label>
-                {{ item }}
-            </label>
+    <!-- Row 2: Content Breakdown -->
+    <div class="row g-4">
+        <!-- Left Column: Recommendations, Study Plan, Countdown -->
+        <div class="col-lg-8">
+            <!-- Smart Recommendations Card -->
+            <div class="glass-card p-4 mb-4">
+                <h3 class="h5 fw-bold mb-3"><i class="fa-solid fa-lightbulb text-warning"></i> Smart Recommendations</h3>
+                <div class="recommendations-list">
+                    {% for rec in recommendations %}
+                    <div class="alert alert-custom alert-{{ rec.type }} d-flex align-items-center gap-2 mb-2">
+                        <i class="fa-solid 
+                            {% if rec.type == 'danger' or rec.type == 'warning' %}fa-triangle-exclamation
+                            {% elif rec.type == 'info' %}fa-circle-info
+                            {% else %}fa-circle-check{% endif %}"></i>
+                        <span>{{ rec.message|safe }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
 
+            <!-- Automatic Daily Study Plan Card -->
+            <div class="glass-card p-4 mb-4">
+                <h3 class="h5 fw-bold mb-3"><i class="fa-solid fa-calendar-days text-indigo"></i> Automatic Daily Study Plan</h3>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="plan-block p-3">
+                            <h4 class="h6 fw-bold border-bottom pb-2 mb-3 text-indigo"><i class="fa-solid fa-clock"></i> Today's Schedule</h4>
+                            {% if today_plan %}
+                                <ul class="list-unstyled mb-0">
+                                    {% for p in today_plan %}
+                                    <li class="d-flex justify-content-between align-items-center mb-2">
+                                        <span class="fw-medium">{{ p.name }}</span>
+                                        <span class="badge bg-indigo-light text-indigo">{{ p.hours }} Hours</span>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                            {% else %}
+                                <p class="text-muted-custom small mb-0">No study block scheduled. Take a break or add active subjects!</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="plan-block p-3">
+                            <h4 class="h6 fw-bold border-bottom pb-2 mb-3 text-muted-custom"><i class="fa-solid fa-calendar-day"></i> Tomorrow's Schedule</h4>
+                            {% if tomorrow_plan %}
+                                <ul class="list-unstyled mb-0">
+                                    {% for p in tomorrow_plan %}
+                                    <li class="d-flex justify-content-between align-items-center mb-2">
+                                        <span class="fw-medium text-muted-custom">{{ p.name }}</span>
+                                        <span class="badge bg-secondary-light text-muted-custom">{{ p.hours }} Hours</span>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                            {% else %}
+                                <p class="text-muted-custom small mb-0">No study block scheduled.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Exam Countdown Center -->
+            <div class="glass-card p-4">
+                <h3 class="h5 fw-bold mb-3"><i class="fa-solid fa-clock-rotate-left text-danger"></i> Exam Countdown Center</h3>
+                {% if upcoming_exams %}
+                    <div class="row g-3">
+                        {% for exam in upcoming_exams %}
+                        <div class="col-md-6">
+                            <div class="exam-countdown-item p-3 border rounded">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div>
+                                        <h4 class="h6 fw-bold mb-0">{{ exam.name }}</h4>
+                                        <small class="text-muted-custom">Exam Date: {{ exam.exam_date }}</small>
+                                    </div>
+                                    {% if exam.days_left <= 7 and exam.status != 'Completed' %}
+                                        <span class="badge bg-danger animate-pulse">URGENT</span>
+                                    {% endif %}
+                                </div>
+                                <div class="countdown-days text-gradient h3 fw-bold mb-2">
+                                    {{ exam.days_left }} Days Left
+                                </div>
+                                <div class="progress progress-sm" style="height: 6px;">
+                                    {% set pct = 100 - (exam.days_left * 2) %}
+                                    {% set pct = 100 if pct > 100 else (0 if pct < 0 else pct) %}
+                                    <div class="progress-bar {% if exam.days_left <= 7 %}bg-danger{% else %}bg-indigo{% endif %}" 
+                                         role="progressbar" 
+                                         style="width: {{ pct }}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted-custom mb-0">No upcoming exams scheduled. Edit a subject and set an exam date to enable tracking.</p>
+                {% endif %}
+            </div>
         </div>
 
-        <br>
+        <!-- Right Column: Streak, Active Session, Quick Navigation -->
+        <div class="col-lg-4">
+            <!-- Streak Fire Widget -->
+            <div class="glass-card streak-widget text-center p-4 mb-4">
+                <div class="streak-fire-container mb-3 animate-float">
+                    <i class="fa-solid fa-fire fa-4x text-orange"></i>
+                    <div class="streak-number">{{ current_streak }}</div>
+                </div>
+                <h3 class="h5 fw-bold mb-1">Current Streak</h3>
+                <div class="text-gradient fw-bold mb-2">{{ reward_level }}</div>
+                <p class="text-muted-custom small px-3">
+                    Study every day to keep the streak alive and level up! Max Streak: {{ max_streak }} Days.
+                </p>
+            </div>
 
-        {% endfor %}
+            <!-- Active Tracker Quick Card -->
+            <div class="glass-card p-4 mb-4" id="dashboardActiveSessionCard">
+                <h3 class="h5 fw-bold mb-3"><i class="fa-solid fa-business-time text-success"></i> Active Session</h3>
+                
+                <!-- Not Running -->
+                <div class="active-session-idle text-center py-3" id="activeSessionIdle">
+                    <i class="fa-solid fa-mug-hot fa-2x text-muted-custom mb-2"></i>
+                    <p class="text-muted-custom small mb-3">No active study session is running.</p>
+                    <a href="{{ url_for('tracker.show_tracker') }}" class="btn btn-indigo btn-sm w-100">
+                        <i class="fa-solid fa-play"></i> Start Study Session
+                    </a>
+                </div>
 
-    </form>
+                <!-- Running -->
+                <div class="active-session-running d-none py-3" id="activeSessionRunning">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <span class="fw-semibold text-gradient" id="activeSessionSubject">DAA</span>
+                            <br>
+                            <small class="text-success-custom"><span class="status-dot bg-success"></span> Studying Now</small>
+                        </div>
+                        <div class="session-timer h4 fw-bold mb-0 text-success" id="activeSessionTimer">00:00:00</div>
+                    </div>
+                    <button class="btn btn-danger btn-sm w-100" id="btnDashboardEndSession">
+                        <i class="fa-solid fa-stop"></i> End Study Session
+                    </button>
+                </div>
+            </div>
 
+            <!-- Quick Action Links -->
+            <div class="glass-card p-4">
+                <h3 class="h5 fw-bold mb-3"><i class="fa-solid fa-compass"></i> Workspace Links</h3>
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('subjects.list_subjects') }}" class="btn btn-outline-custom text-start p-3 d-flex align-items-center justify-content-between">
+                        <div>
+                            <i class="fa-solid fa-list-check me-2 text-indigo"></i>
+                            <span class="fw-medium">Manage Tasks</span>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-muted-custom"></i>
+                    </a>
+                    <a href="{{ url_for('subjects.workspace') }}" class="btn btn-outline-custom text-start p-3 d-flex align-items-center justify-content-between">
+                        <div>
+                            <i class="fa-solid fa-note-sticky me-2 text-warning"></i>
+                            <span class="fw-medium">Write Subject Notes</span>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-muted-custom"></i>
+                    </a>
+                    <a href="{{ url_for('tracker.list_achievements') }}" class="btn btn-outline-custom text-start p-3 d-flex align-items-center justify-content-between">
+                        <div>
+                            <i class="fa-solid fa-trophy me-2 text-danger"></i>
+                            <span class="fw-medium">View Badges</span>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-muted-custom"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 
-</body>
-
-</html>
+<!-- End Session Modal (Dashboard version) -->
+<div class="modal fade" id="dashboardEndSessionModal" data-bs-backdrop="static" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-card">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-circle-check text-success"></i> Session Completed!</h5>
+            </div>
+            <div class="modal-body text-center">
+                <div class="mb-3">
+                    <i class="fa-solid fa-face-smile fa-3x text-indigo mb-2 animate-float"></i>
+                    <p class="mb-1">Great work finishing your study block.</p>
+                    <p class="h4 text-indigo fw-bold" id="dashboardSessionDurationDisplay">0 Minutes Studied</p>
+                </div>
+                <div class="mb-3 text-start">
+                    <label for="dashboardSessionNotes" class="form-label fw-semibold">Quick Review / Notes (Optional)</label>
+                    <textarea class="form-control" id="dashboardSessionNotes" rows="2" placeholder="What topics did you cover? E.g., Finished sorting algorithms..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-indigo px-4" id="btnConfirmDashboardEnd">Save & Log Session</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

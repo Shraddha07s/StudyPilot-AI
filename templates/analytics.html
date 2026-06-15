@@ -1,0 +1,273 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="analytics-page container-fluid py-4">
+    <!-- Header -->
+    <div class="mb-4">
+        <h1 class="h2 fw-bold mb-1">Advanced Analytics Dashboard</h1>
+        <p class="text-muted-custom">Review detailed visual breakdowns of your study patterns, priorities, and historical progress.</p>
+    </div>
+
+    <!-- Analytics Summary Statistics -->
+    <div class="row g-3 mb-4 animate-fade-in">
+        <div class="col-md-4">
+            <div class="glass-card p-3 text-center border">
+                <div class="metric-icon text-indigo mb-2"><i class="fa-solid fa-hourglass-start fa-lg"></i></div>
+                <div class="h3 fw-bold text-gradient mb-1">{{ total_hours }} Hours</div>
+                <div class="small text-muted-custom fw-semibold">Total Study Hours Logged</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="glass-card p-3 text-center border">
+                <div class="metric-icon text-success mb-2"><i class="fa-solid fa-list-check fa-lg"></i></div>
+                <div class="h3 fw-bold text-gradient mb-1">{{ total_tasks_completed }} Tasks</div>
+                <div class="small text-muted-custom fw-semibold">Total Completed Tasks</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="glass-card p-3 text-center border">
+                <div class="metric-icon text-warning mb-2"><i class="fa-solid fa-chart-line fa-lg"></i></div>
+                <div class="h3 fw-bold text-gradient mb-1">{{ avg_daily_time }} Mins</div>
+                <div class="small text-muted-custom fw-semibold">Average Daily Study Session</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart Grid Row 1 -->
+    <div class="row g-4 mb-4">
+        <!-- Pie Chart: Subject Distribution (Time Spent) -->
+        <div class="col-md-6">
+            <div class="glass-card p-4 h-100">
+                <h3 class="h5 fw-bold mb-3"><i class="fa-solid fa-chart-pie text-indigo"></i> Subject Distribution (Time %)</h3>
+                <div class="chart-container" style="position: relative; height:250px; width:100%">
+                    <canvas id="subjectDistributionChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Bar Chart: Subject Study Hours -->
+        <div class="col-md-6">
+            <div class="glass-card p-4 h-100">
+                <h3 class="h5 fw-bold mb-3"><i class="fa-solid fa-chart-bar text-indigo"></i> Study Time Logged per Subject</h3>
+                <div class="chart-container" style="position: relative; height:250px; width:100%">
+                    <canvas id="subjectHoursChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart Grid Row 2 -->
+    <div class="row g-4">
+        <!-- Line Chart: Weekly Progress -->
+        <div class="col-md-6">
+            <div class="glass-card p-4 h-100">
+                <h3 class="h5 fw-bold mb-3"><i class="fa-solid fa-chart-line text-indigo"></i> Weekly Progress (Last 7 Days)</h3>
+                <div class="chart-container" style="position: relative; height:250px; width:100%">
+                    <canvas id="weeklyProgressChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Doughnut Chart: Priority Breakdown -->
+        <div class="col-md-6">
+            <div class="glass-card p-4 h-100">
+                <h3 class="h5 fw-bold mb-3"><i class="fa-solid fa-triangle-exclamation text-indigo"></i> Priority Breakdown</h3>
+                <div class="chart-container" style="position: relative; height:250px; width:100%">
+                    <canvas id="priorityBreakdownChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    // Inject backend data
+    const chartData = {{ chart_data|tojson }};
+    
+    // Theme context variables
+    const getThemeColors = () => {
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        return {
+            text: isDark ? "#f8fafc" : "#1e293b",
+            grid: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.06)",
+            tooltips: isDark ? "#1e293b" : "#ffffff",
+            colors: ["#6366f1", "#10b981", "#f59e0b", "#ef4444", "#06b6d4", "#ec4899", "#8b5cf6"]
+        };
+    };
+    
+    let config = getThemeColors();
+    
+    // Re-render charts on theme change
+    const observer = new MutationObserver(() => {
+        config = getThemeColors();
+        updateChartsTheme();
+    });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+    const charts = {};
+
+    // 1. Subject Distribution Pie Chart
+    const ctxDist = document.getElementById('subjectDistributionChart').getContext('2d');
+    charts.dist = new Chart(ctxDist, {
+        type: 'pie',
+        data: {
+            labels: chartData.subject_names.length ? chartData.subject_names : ["No Study Time Logged"],
+            datasets: [{
+                data: chartData.subject_durations.length ? chartData.subject_durations : [1],
+                backgroundColor: chartData.subject_durations.length ? config.colors : ["#475569"],
+                borderColor: 'transparent'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { color: config.text, font: { family: 'Poppins' } }
+                }
+            }
+        }
+    });
+
+    // 2. Subject Study Hours Bar Chart
+    const ctxHours = document.getElementById('subjectHoursChart').getContext('2d');
+    charts.hours = new Chart(ctxHours, {
+        type: 'bar',
+        data: {
+            labels: chartData.subject_names.length ? chartData.subject_names : ["No Subjects"],
+            datasets: [{
+                label: 'Study Hours',
+                data: chartData.subject_durations.length ? chartData.subject_durations : [0],
+                backgroundColor: '#6366f1',
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                y: {
+                    grid: { color: config.grid },
+                    ticks: { color: config.text, font: { family: 'Poppins' } }
+                },
+                x: {
+                    grid: { display: false },
+                    ticks: { color: config.text, font: { family: 'Poppins' } }
+                }
+            }
+        }
+    });
+
+    // 3. Weekly Progress Line Chart
+    const ctxWeekly = document.getElementById('weeklyProgressChart').getContext('2d');
+    charts.weekly = new Chart(ctxWeekly, {
+        type: 'line',
+        data: {
+            labels: chartData.weekly_labels,
+            datasets: [
+                {
+                    label: 'Study Duration (Mins)',
+                    data: chartData.weekly_duration,
+                    borderColor: '#6366f1',
+                    backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                    fill: true,
+                    tension: 0.3
+                },
+                {
+                    label: 'Tasks Completed',
+                    data: chartData.weekly_tasks,
+                    borderColor: '#10b981',
+                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                    fill: true,
+                    tension: 0.3,
+                    yAxisID: 'yTasks'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    grid: { color: config.grid },
+                    ticks: { color: config.text, font: { family: 'Poppins' } }
+                },
+                yTasks: {
+                    position: 'right',
+                    grid: { drawOnChartArea: false },
+                    ticks: { color: config.text, font: { family: 'Poppins' } }
+                },
+                x: {
+                    grid: { display: false },
+                    ticks: { color: config.text, font: { family: 'Poppins' } }
+                }
+            },
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { color: config.text, font: { family: 'Poppins' } }
+                }
+            }
+        }
+    });
+
+    // 4. Priority Breakdown Doughnut Chart
+    const ctxPriority = document.getElementById('priorityBreakdownChart').getContext('2d');
+    charts.priority = new Chart(ctxPriority, {
+        type: 'doughnut',
+        data: {
+            labels: chartData.priority_labels,
+            datasets: [{
+                data: chartData.priority_counts,
+                backgroundColor: ["#ef4444", "#f59e0b", "#06b6d4"],
+                borderColor: 'transparent'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { color: config.text, font: { family: 'Poppins' } }
+                }
+            }
+        }
+    });
+
+    function updateChartsTheme() {
+        const theme = getThemeColors();
+        
+        // Update scales & legends for all charts
+        Object.keys(charts).forEach(key => {
+            const chart = charts[key];
+            if (chart.options.scales) {
+                if (chart.options.scales.y) {
+                    chart.options.scales.y.grid.color = theme.grid;
+                    chart.options.scales.y.ticks.color = theme.text;
+                }
+                if (chart.options.scales.yTasks) {
+                    chart.options.scales.yTasks.ticks.color = theme.text;
+                }
+                if (chart.options.scales.x) {
+                    chart.options.scales.x.ticks.color = theme.text;
+                }
+            }
+            if (chart.options.plugins && chart.options.plugins.legend) {
+                chart.options.plugins.legend.labels.color = theme.text;
+            }
+            chart.update();
+        });
+    }
+});
+</script>
+{% endblock %}

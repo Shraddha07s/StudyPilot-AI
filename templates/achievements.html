@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="achievements-page container-fluid py-4">
+    <!-- Header -->
+    <div class="mb-4">
+        <h1 class="h2 fw-bold mb-1">Academic Achievements</h1>
+        <p class="text-muted-custom">Earn badges by maintaining study streaks, finishing syllabus tasks, and logging study hours.</p>
+    </div>
+
+    <!-- Achievements Progress Banner -->
+    {% set earned_count = badges|selectattr('unlocked', 'equalto', True)|list|length %}
+    {% set pct = round((earned_count / badges|length) * 100) %}
+    <div class="glass-card p-4 mb-4">
+        <div class="row align-items-center g-3">
+            <div class="col-md-8">
+                <h3 class="h5 fw-bold mb-2"><i class="fa-solid fa-medal text-warning"></i> Badges Progression</h3>
+                <p class="text-muted-custom mb-3">You have unlocked <b>{{ earned_count }} of {{ badges|length }}</b> achievements. Keep studying to collect them all!</p>
+                <div class="progress" style="height: 10px;">
+                    <div class="progress-bar bg-indigo progress-bar-striped progress-bar-animated" role="progressbar" style="width: {{ pct }}%"></div>
+                </div>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <span class="display-5 fw-bold text-gradient">{{ pct }}%</span>
+                <br>
+                <span class="text-muted-custom small fw-semibold">Completed</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Summary Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3 col-6">
+            <div class="glass-card p-3 text-center border">
+                <div class="h3 fw-bold text-indigo mb-1">{{ completed_tasks }}</div>
+                <div class="small text-muted-custom fw-semibold">Tasks Completed</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="glass-card p-3 text-center border">
+                <div class="h3 fw-bold text-success mb-1">{{ total_hours }}h</div>
+                <div class="small text-muted-custom fw-semibold">Hours Studied</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="glass-card p-3 text-center border">
+                <div class="h3 fw-bold text-orange mb-1">{{ current_streak }}</div>
+                <div class="small text-muted-custom fw-semibold">Current Streak</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="glass-card p-3 text-center border">
+                <div class="h3 fw-bold text-danger mb-1">{{ max_streak }}</div>
+                <div class="small text-muted-custom fw-semibold">Max Streak</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Badges Grid -->
+    <div class="row g-4">
+        {% for badge in badges %}
+        <div class="col-md-6 col-lg-4">
+            <div class="glass-card badge-card p-4 h-100 text-center d-flex flex-column align-items-center {% if not badge.unlocked %}locked-badge{% endif %}">
+                <!-- Badge Icon Orb -->
+                <div class="badge-icon-orb mb-3 d-flex align-items-center justify-content-center {{ badge.color if badge.unlocked else 'badge-locked-color' }} animate-float-delay">
+                    <i class="fa-solid {{ badge.icon }} fa-2x"></i>
+                    {% if not badge.unlocked %}
+                        <div class="lock-indicator"><i class="fa-solid fa-lock"></i></div>
+                    {% endif %}
+                </div>
+                
+                <h3 class="h5 fw-bold mb-2">{{ badge.name }}</h3>
+                <p class="small text-muted-custom mb-3 px-2 flex-grow-1">
+                    {{ badge.description }}
+                </p>
+                
+                <div class="mt-auto pt-2 border-top w-100">
+                    {% if badge.unlocked %}
+                        <span class="text-success-custom small fw-semibold">
+                            <i class="fa-solid fa-circle-check"></i> Unlocked
+                        </span>
+                        <br>
+                        <small class="text-muted-custom" style="font-size: 0.75rem;">
+                            Earned: {{ badge.earned_at.split(' ')[0] if badge.earned_at else 'N/A' }}
+                        </small>
+                    {% else %}
+                        <span class="text-muted-custom small fw-semibold">
+                            <i class="fa-solid fa-lock-keyhole"></i> Locked
+                        </span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

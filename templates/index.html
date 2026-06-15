@@ -1,51 +1,50 @@
-<!DOCTYPE html>
-<html>
+{% extends 'base.html' %}
 
-<head>
-    <title>StudyPilot AI</title>
+{% block content %}
+<div class="landing-page py-5">
+    <div class="container text-center py-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="glass-card p-5 mb-5 landing-card animate-fade-in">
+                    <div class="landing-logo mb-4">
+                        <i class="fa-solid fa-graduation-cap fa-4x text-indigo"></i>
+                    </div>
+                    <h1 class="display-4 fw-bold mb-3 text-gradient">Welcome to StudyPilot AI v2</h1>
+                    <p class="lead mb-4">
+                        Optimize your study schedule, track your learning sessions, keep track of exams, and boost your academic productivity with our intelligent AI-powered coach.
+                    </p>
+                    <div class="d-flex justify-content-center gap-3">
+                        <a href="{{ url_for('auth.login') }}" class="btn btn-indigo btn-lg px-4 py-3"><i class="fa-solid fa-right-to-bracket"></i> Sign In</a>
+                        <a href="{{ url_for('auth.register') }}" class="btn btn-outline-indigo btn-lg px-4 py-3"><i class="fa-solid fa-user-plus"></i> Create Account</a>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='style.css') }}">
-</head>
-
-<body>
-
-<div class="container">
-
-    <h1>📚 StudyPilot AI</h1>
-
-    <form method="POST">
-
-        <label>Name</label>
-        <input type="text" name="name" required>
-
-        <label>Semester</label>
-        <input type="number" name="semester" required>
-
-        <label>Subjects</label>
-
-        <textarea
-            name="subjects"
-            rows="5"
-            placeholder="Example:
-            DAA-H
-            OS-M
-            DBMS-L"
-            required></textarea>
-
-        <label>Exam Date</label>
-
-        <input type="date"
-               name="exam_date"
-               required>
-
-        <button type="submit">
-            Generate Plan
-        </button>
-
-    </form>
-
+        <!-- Features Grid -->
+        <div class="row g-4 mt-5 text-start">
+            <div class="col-md-4">
+                <div class="glass-card p-4 h-100 feature-card">
+                    <div class="feature-icon mb-3"><i class="fa-solid fa-stopwatch fa-2x text-indigo"></i></div>
+                    <h3 class="h5 fw-bold">Active Study Tracker</h3>
+                    <p class="text-muted-custom">Log your study hours, track historical sessions, and run Pomodoro timer blocks (25m study/5m break) seamlessly.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="glass-card p-4 h-100 feature-card">
+                    <div class="feature-icon mb-3"><i class="fa-solid fa-robot fa-2x text-indigo"></i></div>
+                    <h3 class="h5 fw-bold">Smart Recommendation</h3>
+                    <p class="text-muted-custom">Get personalized daily study lists and countdown indicators based on your priority weights and upcoming exams.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="glass-card p-4 h-100 feature-card">
+                    <div class="feature-icon mb-3"><i class="fa-solid fa-trophy fa-2x text-indigo"></i></div>
+                    <h3 class="h5 fw-bold">Streak & Badges</h3>
+                    <p class="text-muted-custom">Build consistency with daily study streaks, climb levels, and unlock visual badges for meeting productivity goals.</p>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
-
-</body>
-</html>
+{% endblock %}

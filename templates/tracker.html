@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="tracker-page container-fluid py-4">
+    <div class="mb-4">
+        <h1 class="h2 fw-bold mb-1">Study Tracker & Pomodoro</h1>
+        <p class="text-muted-custom">Track live study session durations and use the Pomodoro timer to focus.</p>
+    </div>
+
+    <div class="row g-4">
+        <!-- Left Column: Study Session Tracker -->
+        <div class="col-lg-6">
+            <!-- Active Tracker -->
+            <div class="glass-card p-4 mb-4" id="trackerMainCard">
+                <h3 class="h5 fw-bold mb-3"><i class="fa-solid fa-clock-stopwatch text-success"></i> Active Study Session</h3>
+                
+                <!-- Setup Form (Hidden when running) -->
+                <div id="sessionSetupContainer">
+                    <div class="mb-3">
+                        <label for="trackerSubjectSelect" class="form-label fw-semibold">Select Subject</label>
+                        <select class="form-select" id="trackerSubjectSelect">
+                            <option value="">-- Choose a subject --</option>
+                            {% for s in subjects %}
+                            <option value="{{ s.id }}">{{ s.name }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text text-muted-custom small">Select the subject you are about to study.</div>
+                    </div>
+                    <button class="btn btn-indigo w-100" id="btnStartTracker">
+                        <i class="fa-solid fa-play"></i> Start Study Session
+                    </button>
+                </div>
+
+                <!-- Live Timer State (Hidden when idle) -->
+                <div id="sessionRunningContainer" class="d-none text-center py-4">
+                    <div class="mb-2">
+                        <span class="badge bg-success-light text-success"><span class="status-dot bg-success"></span> Running</span>
+                    </div>
+                    <h4 class="fw-bold mb-1" id="runningSubjectDisplay">DAA</h4>
+                    <div class="session-timer-large display-4 fw-bold text-success my-3" id="trackerTimerDisplay">
+                        00:00:00
+                    </div>
+                    <p class="text-muted-custom small mb-4">
+                        Keep this tab open or navigate the site while studying. The timer persists!
+                    </p>
+                    <button class="btn btn-danger w-100 btn-lg" id="btnEndTracker">
+                        <i class="fa-solid fa-square"></i> End Study Session
+                    </button>
+                </div>
+            </div>
+
+            <!-- Recent Sessions History -->
+            <div class="glass-card p-4">
+                <h3 class="h5 fw-bold mb-3"><i class="fa-solid fa-history text-indigo"></i> Recent Study Logs</h3>
+                <div class="table-responsive">
+                    <table class="table table-custom align-middle">
+                        <thead>
+                            <tr>
+                                <th>Subject</th>
+                                <th>Date</th>
+                                <th>Duration</th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if history %}
+                                {% for item in history %}
+                                <tr>
+                                    <td class="fw-semibold">{{ item.subject_name }}</td>
+                                    <td>{{ item.start_time.split(' ')[0] }}</td>
+                                    <td>
+                                        {% set mins = (item.duration / 60)|round(0, 'floor')|int %}
+                                        {% if mins > 0 %}
+                                            {{ mins }} mins
+                                        {% else %}
+                                            < 1 min
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-truncate text-muted-custom small" style="max-width: 150px;" title="{{ item.notes }}">
+                                        {{ item.notes or '-' }}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted-custom py-3">No study sessions logged yet.</td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Pomodoro Timer -->
+        <div class="col-lg-6">
+            <div class="glass-card p-4 text-center h-100 d-flex flex-column justify-content-center">
+                <h3 class="h5 fw-bold mb-4 text-start"><i class="fa-solid fa-apple-whole text-danger"></i> Built-in Pomodoro Focus Timer</h3>
+                
+                <div class="pomodoro-timer-widget flex-grow-1 d-flex flex-column justify-content-center py-4">
+                    <div class="pomodoro-state-badge mb-3">
+                        <span class="badge bg-danger" id="pomodoroState">WORK SESSION</span>
+                    </div>
+                    
+                    <!-- Timer Display -->
+                    <div class="pomodoro-clock display-1 fw-bold text-gradient my-3" id="pomodoroClock">
+                        25:00
+                    </div>
+
+                    <!-- Controls -->
+                    <div class="d-flex justify-content-center gap-3 mt-4 mb-4">
+                        <button class="btn btn-indigo btn-lg px-4" id="btnPomodoroStart">
+                            <i class="fa-solid fa-play"></i> Start
+                        </button>
+                        <button class="btn btn-outline-indigo btn-lg px-4 d-none" id="btnPomodoroPause">
+                            <i class="fa-solid fa-pause"></i> Pause
+                        </button>
+                        <button class="btn btn-outline-danger btn-lg px-4" id="btnPomodoroReset">
+                            <i class="fa-solid fa-rotate-left"></i> Reset
+                        </button>
+                    </div>
+
+                    <!-- Mode Selectors -->
+                    <div class="d-flex justify-content-center gap-2">
+                        <button class="btn btn-xs btn-outline-custom active" id="btnModeWork">Work Block (25m)</button>
+                        <button class="btn btn-xs btn-outline-custom" id="btnModeBreak">Short Break (5m)</button>
+                    </div>
+                </div>
+                
+                <div class="pomodoro-instructions border-top pt-3 text-start">
+                    <p class="small text-muted-custom mb-0">
+                        <b>How it works:</b> Study intensely for 25 minutes (Work), then take a 5-minute break (Break) to rest your mind. Repeat this cycle 4 times, then take a longer break.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- End Session Modal (Tracker version) -->
+<div class="modal fade" id="trackerEndSessionModal" data-bs-backdrop="static" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-card">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-circle-check text-success"></i> Session Completed!</h5>
+            </div>
+            <div class="modal-body text-center">
+                <div class="mb-3">
+                    <i class="fa-solid fa-trophy fa-3x text-indigo mb-2 animate-float"></i>
+                    <p class="mb-1">Amazing work! Your session has been recorded.</p>
+                    <p class="h4 text-indigo fw-bold" id="trackerSessionDurationDisplay">0 Minutes Studied</p>
+                </div>
+                <div class="mb-3 text-start">
+                    <label for="trackerSessionNotes" class="form-label fw-semibold">Quick Review / Notes (Optional)</label>
+                    <textarea class="form-control" id="trackerSessionNotes" rows="2" placeholder="What topics did you cover? E.g., Finished sorting algorithms..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-indigo px-4" id="btnConfirmTrackerEnd">Save & Log Session</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Sound files (Using browser Audio API Synthesizer instead of external files to prevent file-not-found errors!) -->
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='pomodoro.js') }}"></script>
+{% endblock %}

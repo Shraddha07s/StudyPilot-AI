@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyPilot AI v2</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Custom Style -->
+    <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        {% if session.get('user_id') %}
+        <nav class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h3>📚 StudyPilot AI</h3>
+            </div>
+            
+            <div class="user-profile-widget text-center my-3">
+                <div class="avatar-container mb-2">
+                    <i class="fa-solid fa-user-graduate fa-2x"></i>
+                </div>
+                <div class="user-name fw-bold">{{ session.get('user_name') }}</div>
+                <div class="user-badge mt-1 mb-2">
+                    {% if session.get('user_role') == 'admin' %}
+                    <span class="badge bg-danger"><i class="fa-solid fa-shield-halved"></i> Administrator</span>
+                    {% else %}
+                    <span class="badge bg-indigo"><i class="fa-solid fa-graduation-cap"></i> Student</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <ul class="nav-links">
+                <li>
+                    <a href="{{ url_for('dashboard') }}" class="{% if request.path == '/dashboard' %}active{% endif %}">
+                        <i class="fa-solid fa-chart-line"></i> <span>Dashboard</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('subjects.list_subjects') }}" class="{% if request.path.startswith('/subjects') or request.path.startswith('/tasks') %}active{% endif %}">
+                        <i class="fa-solid fa-book-open"></i> <span>Subjects & Tasks</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('subjects.workspace') }}" class="{% if request.path == '/notes' %}active{% endif %}">
+                        <i class="fa-solid fa-note-sticky"></i> <span>Notes & Resources</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('tracker.show_tracker') }}" class="{% if request.path == '/tracker' %}active{% endif %}">
+                        <i class="fa-solid fa-stopwatch"></i> <span>Study Tracker</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('tracker.show_analytics') }}" class="{% if request.path == '/analytics' %}active{% endif %}">
+                        <i class="fa-solid fa-chart-column"></i> <span>Analytics</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('tracker.list_achievements') }}" class="{% if request.path == '/achievements' %}active{% endif %}">
+                        <i class="fa-solid fa-trophy"></i> <span>Achievements</span>
+                    </a>
+                </li>
+                {% if session.get('user_role') == 'admin' %}
+                <li>
+                    <a href="{{ url_for('admin.panel') }}" class="{% if request.path == '/admin' %}active{% endif %}">
+                        <i class="fa-solid fa-user-gear"></i> <span>Admin Panel</span>
+                    </a>
+                </li>
+                {% endif %}
+                <li class="mt-auto border-top pt-2">
+                    <a href="{{ url_for('auth.logout') }}" class="logout-link">
+                        <i class="fa-solid fa-right-from-bracket"></i> <span>Logout</span>
+                    </a>
+                </li>
+            </ul>
+
+            <div class="theme-toggle-container">
+                <span class="theme-label"><i class="fa-solid fa-moon"></i> Dark Mode</span>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="themeSwitch" checked>
+                </div>
+            </div>
+        </nav>
+        {% endif %}
+
+        <!-- Main Content Area -->
+        <main class="main-content {% if not session.get('user_id') %}full-width{% endif %}">
+            
+            <!-- Floating Flash Messages -->
+            <div class="flash-messages-container">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show" role="alert">
+                                {{ message|safe }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+            </div>
+
+            {% if error_code %}
+            <div class="container py-5 text-center">
+                <div class="error-card p-5 glass-card">
+                    <h1 class="display-1 text-indigo fw-bold">{{ error_code }}</h1>
+                    <h2 class="mb-4">{{ error_message }}</h2>
+                    <p class="mb-4">The page you are looking for might have been removed, had its name changed, or is temporarily unavailable.</p>
+                    <a href="/" class="btn btn-indigo px-4 py-2"><i class="fa-solid fa-house"></i> Back to Safety</a>
+                </div>
+            </div>
+            {% else %}
+                {% block content %}{% endblock %}
+            {% endif %}
+        </main>
+    </div>
+
+    <!-- Floating AI Chat Assistant Widget -->
+    {% if session.get('user_id') %}
+    <div class="ai-chat-widget" id="aiChatWidget">
+        <button class="ai-chat-toggle-btn" id="aiChatToggle">
+            <i class="fa-solid fa-robot"></i>
+        </button>
+        <div class="ai-chat-window d-none" id="aiChatWindow">
+            <div class="ai-chat-header d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center">
+                    <div class="ai-avatar me-2">
+                        <i class="fa-solid fa-robot"></i>
+                    </div>
+                    <div>
+                        <div class="ai-name fw-bold">StudyPilot AI Coach</div>
+                        <div class="ai-status"><span class="status-dot bg-success"></span> Online</div>
+                    </div>
+                </div>
+                <button class="btn-close btn-close-white" id="aiChatClose"></button>
+            </div>
+            <div class="ai-chat-messages" id="aiChatMessages">
+                <div class="ai-message assistant-message">
+                    Hello! I'm your StudyPilot Coach. Ask me:
+                    <ul class="chat-suggestions-list ps-3 mt-1 mb-0">
+                        <li>"What should I study today?"</li>
+                        <li>"Check my exam countdowns"</li>
+                        <li>"How is my progress?"</li>
+                        <li>"Give me motivation"</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="ai-chat-input-container">
+                <form id="aiChatForm" class="d-flex gap-2">
+                    <input type="text" id="aiChatInput" class="form-control form-control-sm" placeholder="Ask your study coach..." autocomplete="off">
+                    <button type="submit" class="btn btn-indigo btn-sm"><i class="fa-solid fa-paper-plane"></i></button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Bootstrap 5 Bundle JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Custom Application JS -->
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
